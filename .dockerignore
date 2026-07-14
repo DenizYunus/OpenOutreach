@@ -2,6 +2,13 @@
 .github
 .venv
 .pytest_cache
+.cache
+.DS_Store
 .idea
 __pycache__
 .vscode
+data/*
+!data/.gitkeep
+web/.next
+web/node_modules
+*.sqlite3

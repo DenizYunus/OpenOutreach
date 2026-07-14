@@ -64,6 +64,41 @@ class TestConnectButton:
         top_card = find_top_card(connect_page)
         assert top_card.locator(CONNECT_SELECTORS["invite_to_connect"]).count() > 0
 
+    def test_localized_invite_link(self, page):
+        page.set_content("""
+            <section data-member-id="member">
+                <a href="/preload/custom-invite/?vanityName=example">Localized label</a>
+            </section>
+        """)
+        top_card = find_top_card(page)
+        assert top_card.locator(CONNECT_SELECTORS["invite_to_connect"]).count() == 1
+
+    def test_localized_send_button(self, page):
+        page.set_content("""
+            <div role="dialog">
+                <button class="artdeco-button--secondary">Localized add note</button>
+                <button class="artdeco-button--primary">Localized send</button>
+            </div>
+        """)
+        send = page.locator(CONNECT_SELECTORS["send_now"])
+        assert send.count() == 1
+        assert send.inner_text() == "Localized send"
+
+
+class TestPendingButton:
+    def test_localized_pending_state(self, page):
+        page.set_content("""
+            <section data-member-id="member">
+                <a
+                    componentkey="ConnectButtonstate:invitation:urn:li:member:123_pending"
+                    aria-label="Localized pending label"
+                    href="/in/example/"
+                >Localized pending</a>
+            </section>
+        """)
+        top_card = find_top_card(page)
+        assert top_card.locator(STATUS_SELECTORS["pending_button"]).count() == 1
+
 
 # -- auto-discovered: pages/status/ -------------------------------------------
 # Pages where no connect/pending/message buttons were found.

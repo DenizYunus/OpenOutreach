@@ -4,9 +4,11 @@ FROM python:3.12-slim-bookworm AS deps
 RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*
 RUN pip install uv
 
-COPY ./requirements /requirements
+WORKDIR /app
+COPY ./requirements ./requirements
+COPY ./vendor/linkedin-cli ./vendor/linkedin-cli
 ARG BUILD_ENV=production
-RUN uv pip install --system -r /requirements/${BUILD_ENV}.txt
+RUN uv pip install --system -r requirements/${BUILD_ENV}.txt
 
 # ── Stage 2: runtime ────────────────────────────────────────────
 FROM python:3.12-slim-bookworm AS runtime

@@ -1,4 +1,5 @@
 __pycache__/
+.DS_Store
 .idea/
 .venv/
 .pytest_cache/
@@ -15,3 +16,5 @@ __pycache__/
 /media/
 .cache/
 tests/fixtures/pages/**/*.html
+/web/.next/
+/web/node_modules/

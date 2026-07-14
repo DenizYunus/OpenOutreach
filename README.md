@@ -125,6 +125,17 @@ make admin
 Then open:
 - **Django Admin:** http://localhost:8000/admin/
 
+### 4. Run the Local Operator Console
+
+The optional Next.js console gives you a local dashboard, setup form, email setup,
+daemon controls, Django Admin controls, and live Python logs:
+```bash
+make web-install
+make web
+```
+Then open:
+- **OpenOutreach Console:** http://127.0.0.1:3000/
+
 ---
 ## ✨ Features
 
@@ -145,26 +156,25 @@ Then open:
 
 ## 🤖 Drive LinkedIn from Your Own LLM
 
-OpenOutreach's LinkedIn layer is also published as a standalone, Django-free package —
-[**`linkedin-agent-cli`**](https://github.com/eracle/linkedin-cli) — so you can let *your own*
-LLM agent drive LinkedIn directly, no OpenOutreach install required. Every verb prints a human
-summary or the full result dict with `--json`, and errors go to stderr with stable types — a
-clean tool-use contract any agent (or any language) can call:
+OpenOutreach vendors its LinkedIn layer as a standalone, Django-free package under
+[**`vendor/linkedin-cli`**](./vendor/linkedin-cli/) so application and browser-compatibility
+fixes ship together. Every verb prints a human summary or the full result dict with `--json`,
+and errors go to stderr with stable types — a clean tool-use contract any agent (or any
+language) can call:
 
 ```bash
-pip install linkedin-agent-cli
-python -m playwright install chromium
+make setup
 
-linkedin-cli session open --session work   # launch + bind a browser (this process owns it)
-linkedin-cli login   --session work         # authenticate in that session
-linkedin-cli search "head of growth" --network first --json   # → handles your LLM can parse
-linkedin-cli profile alice-smith --json                       # → full profile dict
-linkedin-cli message alice-smith --session work --text "Hi Alice"
+.venv/bin/linkedin-cli session open --session work
+.venv/bin/linkedin-cli login --session work
+.venv/bin/linkedin-cli search "head of growth" --network first --json
+.venv/bin/linkedin-cli profile alice-smith --json
+.venv/bin/linkedin-cli message alice-smith --session work --text "Hi Alice"
 ```
 
 Point your agent at the `--json` output and the per-verb `--help`; see the
-[`linkedin-cli` README](https://github.com/eracle/linkedin-cli#readme) for the full verb surface
-and output contract.
+[`linkedin-cli` README](./vendor/linkedin-cli/README.md) for the full verb surface and output
+contract.
 
 ---
 
@@ -215,9 +225,11 @@ Configure rate limits and behavior via Django Admin (LinkedInProfile + Campaign 
 │   ├── emails/                      # email channel app (Layer 1 of the email-first pivot)
 │   ├── crm/                         # Lead + Deal models
 │   └── chat/                        # ChatMessage model
+├── web/                             # local Next.js operator console
+├── vendor/linkedin-cli/             # vendored Django-free LinkedIn library + CLI
 ├── manage.py                         # Django management (no args defaults to rundaemon)
 ├── local.yml                        # Docker Compose
-└── Makefile                         # Shortcuts (setup, run, admin, test)
+└── Makefile                         # Shortcuts (setup, run, admin, web, test)
 ```
 
 ---

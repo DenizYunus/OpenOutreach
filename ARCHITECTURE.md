@@ -9,6 +9,8 @@ All source lives in the single `openoutreach/` package; Django apps are nested i
 
 ```
 manage.py
+web/                  # local Next.js operator console and Node API control plane
+vendor/linkedin-cli/  # vendored Django-free LinkedIn library and CLI
 tests/
 openoutreach/
   settings.py        # Django settings (was linkedin/django_settings.py)
@@ -28,9 +30,30 @@ Layering: `core` owns orchestration and channel-agnostic models; channel apps ow
 platform mechanics, channel-bound models, and task handlers. `core` imports channel code
 only at wiring points (the daemon's handler map, onboarding's profile setup).
 
+## Local Web Console (`web/`)
+
+`web/` is a lightweight Next.js operator console for local use. Run it with `make web-install`
+once, then `make web` to serve `http://127.0.0.1:3000`. It does not introduce a second
+application backend or duplicate pipeline logic; it is a Node control plane around the existing
+Django app.
+
+- `web/src/app/page.tsx` renders the dashboard: database/setup state, profile/config flags,
+  pipeline counters, daemon/admin process controls, live logs, onboarding writes, and email setup.
+- `web/src/app/api/process/route.ts` starts/stops/restarts long-lived Python processes with
+  `child_process.spawn`: `manage.py rundaemon` and `manage.py runserver 127.0.0.1:8000`. The
+  registry and logs live only in the Next server process, so restarting Next clears the UI's
+  memory of already-started child handles.
+- `web/src/app/api/status/route.ts`, `api/onboarding`, and `api/email-settings` call small Python
+  helpers in `web/python/` using `.venv/bin/python` by default. These helpers import Django and use
+  the existing ORM/write paths (`onboarding.apply`, `emails.nudge.import_mailboxes`, model managers)
+  so the web UI stays thin.
+- Environment overrides: `OPENOUTREACH_ROOT` points the UI at a project root, and
+  `OPENOUTREACH_PYTHON` points it at a different Python executable. Without overrides, running
+  from `web/` resolves the parent repo and `.venv/bin/python`.
+
 ## Entry Flow
 
-`manage.py` — stock Django management entrypoint. Bare `python manage.py` (no args) defaults to `rundaemon`.
+`manage.py` — stock Django management entrypoint. Bare `.venv/bin/python manage.py` (no args) defaults to `rundaemon`.
 
 ### `rundaemon` management command (`management/commands/rundaemon.py`)
 
@@ -165,14 +188,15 @@ Paths below are relative to `openoutreach/`.
 - **`settings.py`** — Django settings (SQLite at `data/db.sqlite3`). Apps: crm, chat, core, linkedin, emails, contacts.
 
 
-## `linkedin_cli` — Standalone LinkedIn Library (Django-free)
+## `linkedin_cli` — Vendored LinkedIn Library (Django-free)
 
-External package ([`eracle/linkedin-cli`](https://github.com/eracle/linkedin-cli),
-installed via the `requirements/base.txt` git dependency) holding the LinkedIn
+The `vendor/linkedin-cli/` package is installed editable by `requirements/base.txt`
+and holds the LinkedIn
 *platform mechanics* (browser nav, login form, Voyager API, profile/conversation
 scrape, the connect/message/status/thread verbs), so the daemon and external
 agents share one surface. Imports with **no Django** configured and holds no DB.
-The module docs below describe the installed package's surface.
+Keeping it in the monorepo makes browser-selector fixes and OpenOutreach changes
+ship from one commit. The module docs below describe the installed package's surface.
 
 **Transport — bind + connect.** A session *owner* launches a browser and
 `browser.bind()`s it (Playwright ≥1.59); clients attach via `chromium.connect()`
@@ -216,7 +240,9 @@ the standalone CLI's `session open` launcher owns it for non-daemon use.
   the auth flow re-reads the page), `dismiss_comply_gate()`, `await_checkpoint_clear()`,
   `launch_browser()`.
 - **`linkedin/browser/nav.py`** — `goto_page()`, `human_type()`, `find_top_card()`, `dump_page_html()`.
-- **`actions/`** — `connect.py` (`send_connection_request`), `status.py`
+- **`actions/`** — `connect.py` (`send_connection_request`; locale-independent
+  `/preload/custom-invite/` route + structural dialog primary action), `status.py`
+  (connection observation, including structural pending-state detection)
   (`get_connection_status`), `message.py` (`send_raw_message`), `profile.py`
   (`scrape_profile`), `search.py` (`search_people` — returns a
   `{query, page, network, profiles:[{public_identifier, url}]}` envelope, optional
